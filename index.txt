@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Графік читання Біблії — 2027</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#1e3a5f">
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #1e3a5f;
+      --jw: #4a6da7;
+      --accent: #10b981;
+      --accent-soft: #ecfdf5;
+      --border: #e2e8f0;
+      --radius: 14px;
+    }
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --jw: #5b84c4;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 48px;
+    }
+    header {
+      background: linear-gradient(135deg, #1e3a5f, #0f172a);
+      color: #fff;
+      padding: calc(16px + env(safe-area-inset-top)) 16px 18px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.18);
+    }
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .title-wrap h1 { font-size: 1.12rem; font-weight: 700; }
+    .title-wrap p { font-size: 0.78rem; opacity: 0.82; }
+    .header-actions { display: flex; gap: 8px; align-items: center; }
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: opacity 0.15s;
+    }
+    .btn:active { opacity: 0.75; }
+    .btn-light { background: rgba(255,255,255,0.16); color: #fff; }
+    .btn-primary { background: #1e3a5f; color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-jw {
+      background: var(--jw);
+      color: #fff;
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+    .container { max-width: 960px; margin: 16px auto; padding: 0 14px; }
+
+    /* Панель статистики */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 600px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+    .stat-label { font-size: 0.75rem; color: var(--muted); }
+    .stat-value { font-size: 1.32rem; font-weight: 700; margin-top: 2px; }
+    .progress-bar-wrap {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 16px;
+    }
+    .progress-track {
+      height: 10px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    /* Фільтри */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    select, input[type="text"], input[type="password"], textarea {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+    .controls select, .controls input { flex: 1; min-width: 140px; }
+
+    /* Список днів */
+    .day-list { display: flex; flex-direction: column; gap: 10px; }
+    .day-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .day-card.done {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+    .day-card.today {
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+    .day-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .check-box {
+      width: 26px;
+      height: 26px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .day-info { flex: 1; min-width: 170px; }
+    .day-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .badge-today {
+      background: var(--primary);
+      color: #fff;
+      padding: 1px 7px;
+      border-radius: 99px;
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+    .day-passage {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .note-box {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+    .note-box textarea {
+      width: 100%;
+      min-height: 58px;
+      resize: vertical;
+      font-size: 0.88rem;
+    }
+    .note-toggle {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--primary);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 6px 10px;
+      white-space: nowrap;
+    }
+
+    /* Модальне вікно синхронізації */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card);
+      border-radius: 16px;
+      max-width: 460px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.3);
+    }
+    .modal h2 { font-size: 1.1rem; margin-bottom: 8px; }
+    .modal p { font-size: 0.84rem; color: var(--muted); margin-bottom: 12px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; }
+    .field input { width: 100%; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
+    .sync-status { font-size: 0.8rem; margin-top: 8px; min-height: 18px; word-break: break-all; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="title-wrap">
+      <h1>Біблія 2027 • 15 віршів/день</h1>
+      <p>Переклад нового світу • Вихід 25 — 1 Самуїла 17</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-light" id="themeBtn" title="Змінити тему">🌙</button>
+      <button class="btn btn-light" id="openSyncBtn">☁️ Синхронізація</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <section class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Прочитано днів</div>
+      <div class="stat-value" id="statDays">0 / 365</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Прочитано віршів</div>
+      <div class="stat-value" id="statVerses">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Залишилось днів</div>
+      <div class="stat-value" id="statLeft">365</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Днів із нотатками</div>
+      <div class="stat-value" id="statNotes">0</div>
+    </div>
+  </section>
+
+  <section class="progress-bar-wrap">
+    <div style="display:flex; justify-content:space-between; font-size:0.85rem; font-weight:600;">
+      <span>Загальний прогрес</span>
+      <span id="statPercent">0%</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  </section>
+
+  <section class="controls">
+    <select id="monthFilter">
+      <option value="all">Усі місяці (2027)</option>
+      <option value="0">Січень</option><option value="1">Лютий</option>
+      <option value="2">Березень</option><option value="3">Квітень</option>
+      <option value="4">Травень</option><option value="5">Червень</option>
+      <option value="6">Липень</option><option value="7">Серпень</option>
+      <option value="8">Вересень</option><option value="9">Жовтень</option>
+      <option value="10">Листопад</option><option value="11">Грудень</option>
+    </select>
+    <select id="statusFilter">
+      <option value="all">Усі дні</option>
+      <option value="unread">Ще не прочитані</option>
+      <option value="done">Прочитані</option>
+      <option value="notes">Лише з нотатками</option>
+    </select>
+    <input type="text" id="searchInput" placeholder="Пошук книги або думки...">
+    <button class="btn btn-primary" id="jumpTodayBtn">Сьогодні</button>
+  </section>
+
+  <section class="day-list" id="dayList"></section>
+</main>
+
+<!-- Модальне вікно GitHub Gist Sync -->
+<div class="modal-backdrop" id="syncModal">
+  <div class="modal">
+    <h2>☁️ Синхронізація через GitHub</h2>
+    <p>Введіть ваш GitHub Personal Access Token (з правом <b>gist</b>). На першому пристрої залиште поле Gist ID порожнім — він створиться автоматично. На інших пристроях введіть той самий Token і Gist ID.</p>
+    <div class="field">
+      <label>GitHub Token (ghp_...)</label>
+      <input type="password" id="ghToken" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx">
+    </div>
+    <div class="field">
+      <label>Gist ID (для 2-го і 3-го пристрою)</label>
+      <input type="text" id="ghGistId" placeholder="Залиште порожнім на першому пристрої">
+    </div>
+    <div class="sync-status" id="syncStatus"></div>
+    <div class="modal-actions">
+      <button class="btn btn-accent" id="syncNowBtn">Зберегти і синхронізувати</button>
+      <button class="btn" style="background:var(--border);color:var(--text);" id="closeSyncBtn">Закрити</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// 1. Точні дані кількості віршів (Переклад нового світу, від Вихід 25 до 1 Самуїла 17)
+const BOOKS_NWT = [
+  { num: 2, name: "Вихід", startCh: 25, counts: [40,37,21,43,46,38,18,35,23,35,35,38,29,31,43,38] },
+  { num: 3, name: "Левіт", startCh: 1, counts: [17,16,17,35,19,30,38,36,24,20,47,8,59,57,33,34,16,30,37,27,24,33,44,23,55,46,34] },
+  { num: 4, name: "Числа", startCh: 1, counts: [54,34,51,49,31,27,89,26,23,36,35,16,33,45,41,50,13,32,22,29,35,41,30,25,18,65,23,31,40,16,54,42,56,29,34,13] },
+  { num: 5, name: "Повторення Закону", startCh: 1, counts: [46,37,29,49,33,25,26,20,29,22,32,32,18,29,23,22,20,22,21,20,23,30,25,22,19,19,26,68,29,20,30,52,29,12] },
+  { num: 6, name: "Ісуса Навина", startCh: 1, counts: [18,24,17,24,15,27,26,35,27,43,23,24,33,15,63,10,18,28,51,9,45,34,16,33] },
+  { num: 7, name: "Суддів", startCh: 1, counts: [36,23,31,24,31,40,25,35,57,18,40,15,25,20,20,31,13,31,30,48,25] },
+  { num: 8, name: "Рут", startCh: 1, counts: [22,23,18,22] },
+  { num: 9, name: "1 Самуїла", startCh: 1, counts: [28,36,21,22,12,21,17,22,27,27,15,25,23,52,35,23,58] }
+];
+
+const MONTHS_UA = ["Січень","Лютий","Березень","Квітень","Травень","Червень","Липень","Серпень","Вересень","Жовтень","Листопад","Грудень"];
+const DAYS_UA = ["Нд","Пн","Вт","Ср","Чт","Пт","Сб"];
+const IS_WINDOWS = navigator.userAgent.includes("Windows");
+
+// Побудова індексу розділів
+const chapters = [];
+let cum = 0;
+for (const b of BOOKS_NWT) {
+  b.counts.forEach((vCount, idx) => {
+    chapters.push({ book: b.name, bookNum: b.num, ch: b.startCh + idx, start: cum + 1, end: cum + vCount });
+    cum += vCount;
+  });
+}
+
+function getRef(globalVerse) {
+  const c = chapters.find(x => globalVerse >= x.start && globalVerse <= x.end);
+  return { book: c.book, bookNum: c.bookNum, ch: c.ch, v: globalVerse - c.start + 1 };
+}
+
+function formatPassage(s, e) {
+  if (s.book === e.book && s.ch === e.ch) return `${s.book} ${s.ch}:${s.v}–${e.v}`;
+  if (s.book === e.book) return `${s.book} ${s.ch}:${s.v} – ${e.ch}:${e.v}`;
+  return `${s.book} ${s.ch}:${s.v} – ${e.book} ${e.ch}:${e.v}`;
+}
+
+function buildJwLink(s, e) {
+  const pad = (n, len) => String(n).padStart(len, "0");
+  const startCode = `${pad(s.bookNum, 2)}${pad(s.ch, 3)}${pad(s.v, 3)}`;
+  const endCode = `${pad(e.bookNum, 2)}${pad(e.ch, 3)}${pad(e.v, 3)}`;
+  if (IS_WINDOWS) {
+    return `jwlibrary:///finder?wtlocale=K&bible=${startCode}-${endCode}&pub=nwtsty`;
+  }
+  return `https://www.jw.org/finder?wtlocale=K&prefer=lang&bible=${startCode}-${endCode}&pub=nwtsty`;
+}
+
+// Генерація 365 днів на 2027 рік
+const schedule = [];
+for (let d = 1; d <= 365; d++) {
+  const date = new Date(2027, 0, d);
+  const startRef = getRef((d - 1) * 15 + 1);
+  const endRef = getRef(d * 15);
+  const dd = String(date.getDate()).padStart(2, '0');
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  schedule.push({
+    day: d,
+    dateStr: `${dd}.${mm}.2027`,
+    iso: `2027-${mm}-${dd}`,
+    weekday: DAYS_UA[date.getDay()],
+    monthIdx: date.getMonth(),
+    monthName: MONTHS_UA[date.getMonth()],
+    passage: formatPassage(startRef, endRef),
+    jwUrl: buildJwLink(startRef, endRef)
+  });
+}
+
+// 2. Тема оформлення
+const THEME_KEY = "bible_2027_theme";
+function applyTheme(t) {
+  document.documentElement.setAttribute("data-theme", t);
+  document.getElementById("themeBtn").textContent = t === "dark" ? "☀️" : "🌙";
+  localStorage.setItem(THEME_KEY, t);
+}
+const savedTheme = localStorage.getItem(THEME_KEY) || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+applyTheme(savedTheme);
+document.getElementById("themeBtn").addEventListener("click", () => {
+  applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+});
+
+// 3. Стан додатка (localStorage + GitHub Gist)
+const STORAGE_KEY = "bible_2027_nwt_state";
+const SYNC_KEY = "bible_2027_nwt_sync";
+
+let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"checked":{},"notes":{},"updatedAt":0}');
+let syncCfg = JSON.parse(localStorage.getItem(SYNC_KEY) || '{"token":"","gistId":""}');
+
+function saveLocal() {
+  state.updatedAt = Date.now();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  updateStats();
+  scheduleAutoSync();
+}
+
+let syncTimer = null;
+function scheduleAutoSync() {
+  if (!syncCfg.token || !syncCfg.gistId) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => pushToGist(true), 1500);
+}
+
+async function pullOrCreateGist() {
+  const statusEl = document.getElementById("syncStatus");
+  const token = document.getElementById("ghToken").value.trim();
+  let gistId = document.getElementById("ghGistId").value.trim();
+  if (!token) { statusEl.textContent = "⚠️ Введіть GitHub Token."; return; }
+
+  statusEl.textContent = "⏳ Синхронізація...";
+  try {
+    if (!gistId) {
+      const res = await fetch("https://api.github.com/gists", {
+        method: "POST",
+        headers: { Authorization: `token ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          description: "Графік читання Біблії 2027 (синхронізація)",
+          public: false,
+          files: { "bible2027.json": { content: JSON.stringify(state) } }
+        })
+      });
+      if (!res.ok) throw new Error("Не вдалося створити Gist. Перевірте токен.");
+      const data = await res.json();
+      gistId = data.id;
+      document.getElementById("ghGistId").value = gistId;
+      syncCfg = { token, gistId };
+      localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg));
+      statusEl.textContent = `✅ Готово! Скопіюйте Gist ID для інших пристроїв: ${gistId}`;
+    } else {
+      const res = await fetch(`https://api.github.com/gists/${gistId}`, {
+        headers: { Authorization: `token ${token}` }
+      });
+      if (!res.ok) throw new Error("Gist не знайдено або невірний токен.");
+      const data = await res.json();
+      const remote = JSON.parse(data.files["bible2027.json"].content);
+      syncCfg = { token, gistId };
+      localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg));
+
+      if ((remote.updatedAt || 0) > (state.updatedAt || 0)) {
+        state = remote;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        render();
+        statusEl.textContent = "✅ Дані завантажено з хмари!";
+      } else {
+        await pushToGist(false);
+        statusEl.textContent = "✅ Локальні дані відправлено в хмару!";
+      }
+    }
+  } catch (err) {
+    statusEl.textContent = "❌ Помилка: " + err.message;
+  }
+}
+
+async function pushToGist(silent) {
+  if (!syncCfg.token || !syncCfg.gistId) return;
+  try {
+    await fetch(`https://api.github.com/gists/${syncCfg.gistId}`, {
+      method: "PATCH",
+      headers: { Authorization: `token ${syncCfg.token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        files: { "bible2027.json": { content: JSON.stringify(state) } }
+      })
+    });
+  } catch (e) {
+    if (!silent) alert("Помилка синхронізації: " + e.message);
+  }
+}
+
+async function autoPullOnStart() {
+  if (!syncCfg.token || !syncCfg.gistId) return;
+  try {
+    const res = await fetch(`https://api.github.com/gists/${syncCfg.gistId}`, {
+      headers: { Authorization: `token ${syncCfg.token}` }
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    const remote = JSON.parse(data.files["bible2027.json"].content);
+    if ((remote.updatedAt || 0) > (state.updatedAt || 0)) {
+      state = remote;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+    }
+  } catch {}
+}
+
+// 4. Рендеринг інтерфейсу
+function updateStats() {
+  const doneCount = Object.values(state.checked).filter(Boolean).length;
+  const notesCount = Object.values(state.notes).filter(v => v && v.trim()).length;
+  const pct = ((doneCount / 365) * 100).toFixed(1);
+  document.getElementById("statDays").textContent = `${doneCount} / 365`;
+  document.getElementById("statVerses").textContent = (doneCount * 15).toLocaleString("uk-UA");
+  document.getElementById("statLeft").textContent = 365 - doneCount;
+  document.getElementById("statNotes").textContent = notesCount;
+  document.getElementById("statPercent").textContent = `${pct}%`;
+  document.getElementById("progressFill").style.width = `${pct}%`;
+}
+
+function render() {
+  updateStats();
+  const list = document.getElementById("dayList");
+  const mVal = document.getElementById("monthFilter").value;
+  const sVal = document.getElementById("statusFilter").value;
+  const q = document.getElementById("searchInput").value.trim().toLowerCase();
+  const todayIso = new Date().toISOString().slice(0, 10);
+
+  list.innerHTML = "";
+  const frag = document.createDocumentFragment();
+
+  for (const item of schedule) {
+    const isDone = !!state.checked[item.day];
+    const noteText = state.notes[item.day] || "";
+
+    if (mVal !== "all" && item.monthIdx !== Number(mVal)) continue;
+    if (sVal === "done" && !isDone) continue;
+    if (sVal === "unread" && isDone) continue;
+    if (sVal === "notes" && !noteText.trim()) continue;
+    if (q && !item.passage.toLowerCase().includes(q) && !noteText.toLowerCase().includes(q) && !item.dateStr.includes(q)) continue;
+
+    const card = document.createElement("div");
+    card.className = "day-card" + (isDone ? " done" : "") + (item.iso === todayIso ? " today" : "");
+    card.id = `day-${item.day}`;
+
+    card.innerHTML = `
+      <div class="day-top">
+        <input type="checkbox" class="check-box" ${isDone ? "checked" : ""} aria-label="Прочитано">
+        <div class="day-info">
+          <div class="day-meta">
+            <span>День ${item.day}</span>
+            <span>• ${item.dateStr} (${item.weekday})</span>
+            ${item.iso === todayIso ? '<span class="badge-today">Сьогодні</span>' : ''}
+          </div>
+          <div class="day-passage">${item.passage}</div>
+        </div>
+        <div class="card-actions">
+          <a class="btn btn-jw" href="${item.jwUrl}" ${IS_WINDOWS ? '' : 'target="_blank" rel="noopener"'}>📖 Читати</a>
+          <button class="note-toggle">${noteText.trim() ? "📝 Нотатка" : "+ Думка"}</button>
+        </div>
+      </div>
+      <div class="note-box" style="display:${noteText.trim() ? "block" : "none"};">
+        <textarea placeholder="Запишіть думки, які сподобались..."></textarea>
+      </div>
+    `;
+
+    const cb = card.querySelector(".check-box");
+    cb.addEventListener("change", () => {
+      state.checked[item.day] = cb.checked;
+      card.classList.toggle("done", cb.checked);
+      saveLocal();
+    });
+
+    const toggleBtn = card.querySelector(".note-toggle");
+    const noteBox = card.querySelector(".note-box");
+    const ta = card.querySelector("textarea");
+    ta.value = noteText;
+
+    toggleBtn.addEventListener("click", () => {
+      noteBox.style.display = noteBox.style.display === "none" ? "block" : "none";
+      if (noteBox.style.display === "block") ta.focus();
+    });
+
+    ta.addEventListener("input", () => {
+      state.notes[item.day] = ta.value;
+      toggleBtn.textContent = ta.value.trim() ? "📝 Нотатка" : "+ Думка";
+      saveLocal();
+    });
+
+    frag.appendChild(card);
+  }
+  list.appendChild(frag);
+}
+
+// Події фільтрів і модального вікна
+["monthFilter", "statusFilter", "searchInput"].forEach(id => {
+  document.getElementById(id).addEventListener("input", render);
+});
+
+document.getElementById("jumpTodayBtn").addEventListener("click", () => {
+  document.getElementById("monthFilter").value = "all";
+  document.getElementById("statusFilter").value = "all";
+  document.getElementById("searchInput").value = "";
+  render();
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const found = schedule.find(x => x.iso === todayIso) || schedule[0];
+  const el = document.getElementById(`day-${found.day}`);
+  if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+});
+
+const modal = document.getElementById("syncModal");
+document.getElementById("openSyncBtn").addEventListener("click", () => {
+  document.getElementById("ghToken").value = syncCfg.token || "";
+  document.getElementById("ghGistId").value = syncCfg.gistId || "";
+  document.getElementById("syncStatus").textContent = "";
+  modal.classList.add("open");
+});
+document.getElementById("closeSyncBtn").addEventListener("click", () => modal.classList.remove("open"));
+document.getElementById("syncNowBtn").addEventListener("click", pullOrCreateGist);
+
+render();
+autoPullOnStart();
+</script>
+</body>
+</html>
